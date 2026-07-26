@@ -768,7 +768,7 @@ function buildMap(city) {
     const p = norm(raw);
     const m = L.marker([p.lat, p.lng], { icon: catIcon(p.cat, p.code), zIndexOffset: p.cat === "stay" ? 500 : 0 });
     const query = encodeURIComponent((p.q || p.n) + ", " + CITY_LABEL[city] + ", South Korea");
-    m.bindTooltip(p.n);
+    m.bindTooltip(p.n, { direction: "top", offset: [0, -14] });
     m.bindPopup(
       "<b>" + p.n + (p.k ? " <span class='kn'>" + p.k + "</span>" : "") + "</b>" + tagHtml(p.cat, p.code) + "<br>" +
       "<span class='catline'>" + CATS[p.cat].label + "</span>" +
@@ -995,13 +995,22 @@ function focusPlace(city, i) {
   if (!mobile) setTimeout(() => m.openPopup(), 650); // popup card is desktop-only
 }
 
-// mobile: tapping a pin slides the list up, opens its section and highlights the place
+// mobile: tapping a pin slides the list up to its card AND zooms the map so the
+// pin sits centered in the strip of map that stays visible above the sheet
 function openInList(city, i) {
   const strip = document.getElementById("sp-" + city + "-" + i);
   if (!strip) return;
   const item = strip.closest(".item"), sec = item.closest(".sec");
   sec.classList.remove("closed");
   document.querySelector(".side").classList.add("open");
+  const map = maps[city], mk = markerRefs[city][i];
+  const z = Math.max(map.getZoom(), 16);
+  const cont = map.getContainer().getBoundingClientRect();
+  const sheetTop = window.innerHeight - document.querySelector(".side").offsetHeight; // sheet's top edge once open
+  const visH = Math.max(70, sheetTop - cont.top); // map strip that stays visible above the sheet
+  // shift the map center down so the pin lands in the middle of that visible strip
+  const pt = map.project(mk.getLatLng(), z).add([0, cont.height / 2 - visH / 2]);
+  map.flyTo(map.unproject(pt, z), z, { duration: 0.7 });
   setTimeout(() => { // wait for the sheet slide-up before scrolling
     item.scrollIntoView({ block: "center", behavior: "smooth" });
     item.style.transition = "background 0.3s";
