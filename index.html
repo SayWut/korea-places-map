@@ -21,7 +21,7 @@
   .chip.hint { border: none; cursor: default; color: #666; }
   .ring { width: 10px; height: 10px; border-radius: 50%; border: 3px solid #666; background: #fff; }
   .solid { width: 10px; height: 10px; border-radius: 50%; background: #666; }
-  .wrap { display: flex; height: calc(100vh - 158px); min-height: 420px; }
+  .wrap { display: flex; height: calc(100vh - 105px); min-height: 420px; }
   .side { width: 400px; min-width: 320px; overflow-y: auto; background: #fff; border-right: 1px solid #e5e5e5; }
   .mapsarea { flex: 1; position: relative; }
   .mapbox { height: 100%; display: none; }
@@ -86,7 +86,6 @@
 <body>
 <header>
   <h1>South Korea Trip — Places Map</h1>
-  <p class="sub">Pins are approximate (neighborhood-level) — use the Google Maps link in each pin for exact navigation. Click a pin for the full card: what it is, what to do, best time, how long to stay, cost, hours, booking needs, weather fit, nearby combos and sources. 🏠 = booked hotels. Metro lines + stations load live from OpenStreetMap in each line's official colour (hover a line/station for its name; stations appear when zoomed in, numbered exit boxes when zoomed right in; needs internet on first load). Photos load live from Wikimedia Commons — click a photo for the full version. ★ popularity + language signal + facts re-validated 2026-07-22 per the trip-place-research skill (details in places/*.md); ⚠️ marks closures and caveats.</p>
 </header>
 <div class="tabs">
   <button id="tb-seoul" class="on" onclick="showCity('seoul')">Seoul</button>
@@ -684,7 +683,7 @@ function tagHtml(cat, code) {
   if (cat === "stay") return "<span class='tag h'>hotel</span>";
   const p = code ? +code[0] : 0, s = code ? code[1] : "b";
   const cls = s === "k" ? "l" : s === "e" ? "e" : "c";
-  const lbl = s === "k" ? " local gem" : s === "e" ? " EN-only" : "";
+  const lbl = s === "k" ? " locals go" : s === "e" ? " only tourists go" : "";
   return "<span class='tag " + cls + "'>" + "★★★★★".slice(0, p) + lbl + "</span>";
 }
 
@@ -1240,7 +1239,7 @@ async function loadAllMetro() {
 
 const hint = document.createElement("div");
 hint.className = "chip hint";
-hint.innerHTML = "★ = popularity (★★★★★ = 8+ sources) · <span class='ring'></span> EN+KR classic · <span class='ring dashed'></span> KR-only local gem · <span class='tag e'>EN-only</span> = verify · ⚠️ = closure/caveat &nbsp;|&nbsp; click chips to filter · re-validated 2026-07-22";
+hint.innerHTML = "★ = popularity (★★★★★ = 8+ sources) · <span class='ring'></span> everyone goes · <span class='ring dashed'></span> locals go = local gem · ⚠️ = closure/caveat &nbsp;|&nbsp; click chips to filter · re-validated 2026-07-22";
 chipsEl.appendChild(hint);
 
 buildMap("seoul"); buildMap("busan"); buildMap("jeju");
