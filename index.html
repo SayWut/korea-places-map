@@ -1176,13 +1176,27 @@ async function loadMetro(city) {
     if (metroOn) metroLayers[city].addTo(maps[city]);
   }
   if (metroLayers[city].getLayers().length) return; // already drawn
-  // cache in IndexedDB — metro data is a few MB, too big for localStorage's quota
+  // cache in IndexedDB — metro data is a few MB, too big for localStorage's quota.
+  // Entries expire after 24 h → refetched once a day; stale copy kept as fallback if the refetch fails.
   const cacheKey = "metro-" + city + "-v4"; // v4: exits carry their number
-  let data = await idbGet(cacheKey);
-  if (data && (!data.routes || !data.routes.length)) data = null;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const cached = await idbGet(cacheKey);
+  let data = null, fallback = null;
+  if (cached) {
+    const d = cached.data || cached; // new {ts, data} format vs legacy bare object
+    if (d && d.routes && d.routes.length) {
+      if (cached.ts && Date.now() - cached.ts < DAY_MS) data = d; // fresh — use it
+      else fallback = d; // stale (or legacy, no timestamp) — refetch, keep as backup
+    }
+  }
   if (!data) {
-    data = await fetchMetro(city); // throws on failure
-    await idbSet(cacheKey, data);
+    try {
+      data = await fetchMetro(city); // throws on failure
+      await idbSet(cacheKey, { ts: Date.now(), data: data });
+    } catch (e) {
+      if (!fallback) throw e; // nothing to fall back to — surface the error
+      data = fallback; // refetch failed — reuse yesterday's copy
+    }
   }
   drawMetro(city, data);
 }
