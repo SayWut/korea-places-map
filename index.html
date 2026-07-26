@@ -8,20 +8,20 @@
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f5f5f2; }
-  header { padding: 10px 16px 6px; }
-  h1 { font-size: 18px; margin: 0 0 2px; }
-  .sub { font-size: 12px; color: #777; margin: 0; }
-  .tabs { display: flex; gap: 6px; padding: 8px 16px 0; }
-  .tabs button { border: 1px solid #ccc; background: #fff; padding: 7px 18px; border-radius: 20px 20px 0 0; font-size: 14px; cursor: pointer; }
-  .tabs button.on { background: #222; color: #fff; border-color: #222; font-weight: 600; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px; background: #fff; border-top: 1px solid #e5e5e5; }
+  .topbar { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: #fff; border-bottom: 1px solid #e5e5e5; }
+  .topbar .brand { font-size: 15px; font-weight: 800; white-space: nowrap; padding-right: 10px; border-right: 1px solid #ddd; }
+  .topbar button { border: 1px solid #ccc; background: #fff; padding: 5px 14px; border-radius: 16px; font-size: 13px; cursor: pointer; }
+  .topbar button.on { background: #222; color: #fff; border-color: #222; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px; background: #fff; }
   .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px; border-radius: 14px; border: 1px solid #ddd; cursor: pointer; user-select: none; background: #fff; }
   .chip .dot { width: 10px; height: 10px; border-radius: 50%; }
   .chip.off { opacity: 0.35; }
   .chip.hint { border: none; cursor: default; color: #666; }
   .ring { width: 10px; height: 10px; border-radius: 50%; border: 3px solid #666; background: #fff; }
   .solid { width: 10px; height: 10px; border-radius: 50%; background: #666; }
-  .wrap { display: flex; height: calc(100vh - 105px); min-height: 420px; }
+  .wrap { display: flex; height: calc(100dvh - var(--chrome, 105px)); min-height: 420px; }
+  .sheet-handle { display: none; }
+  .infochip { display: none; }
   .side { width: 400px; min-width: 320px; overflow-y: auto; background: #fff; border-right: 1px solid #e5e5e5; }
   .mapsarea { flex: 1; position: relative; }
   .mapbox { height: 100%; display: none; }
@@ -59,9 +59,26 @@
   .fitbtn:hover { background: #f2f2ef; }
   .zoompct { background: #fff; padding: 3px 9px; font-size: 11px; font-weight: 600; color: #333; }
   @media (max-width: 820px) {
-    .wrap { flex-direction: column; height: auto; }
-    .side { width: 100%; max-height: 45vh; order: 2; border-right: none; border-top: 1px solid #e5e5e5; }
-    .mapsarea { height: 55vh; }
+    /* chips: one horizontally-scrollable row instead of 5-6 wrapped lines */
+    .chips { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex: 0 0 auto; white-space: nowrap; }
+    /* legend: hidden behind the ⓘ chip, shown as an overlay card */
+    .chip.hint { display: none; }
+    .chip.hint.show { display: block; position: fixed; left: 12px; right: 12px; top: 30%; z-index: 3000; background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.25); white-space: normal; line-height: 1.7; }
+    .infochip { display: inline-flex; }
+    /* map fills the real visible screen; place list becomes a slide-up bottom sheet */
+    .wrap { display: block; height: auto; min-height: 0; }
+    .mapsarea { height: calc(100dvh - var(--chrome, 130px)); }
+    .side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2500; width: 100%; min-width: 0; height: 74dvh;
+            overflow: hidden; border-right: none; border-top: 1px solid #ddd; border-radius: 14px 14px 0 0;
+            box-shadow: 0 -4px 18px rgba(0,0,0,0.18);
+            transform: translateY(calc(100% - 48px)); transition: transform 0.25s ease; }
+    .side.open { transform: translateY(0); }
+    .side .lists { height: calc(100% - 48px); overflow-y: auto; }
+    .sheet-handle { display: block; height: 48px; box-sizing: border-box; padding-top: 6px; text-align: center;
+                    font-size: 13px; font-weight: 700; color: #444; cursor: pointer; user-select: none; background: #fff; }
+    .sheet-handle .bar { display: block; width: 44px; height: 4px; border-radius: 2px; background: #ccc; margin: 4px auto 6px; }
   }
   .leaflet-popup-content { font-size: 13px; line-height: 1.5; }
   .leaflet-popup-content b { font-size: 14px; }
@@ -84,10 +101,8 @@
 </style>
 </head>
 <body>
-<header>
-  <h1>South Korea Trip — Places Map</h1>
-</header>
-<div class="tabs">
+<div class="topbar">
+  <span class="brand">SK - Trip</span>
   <button id="tb-seoul" class="on" onclick="showCity('seoul')">Seoul</button>
   <button id="tb-busan" onclick="showCity('busan')">Busan</button>
   <button id="tb-jeju" onclick="showCity('jeju')">Jeju</button>
@@ -95,9 +110,12 @@
 <div class="chips" id="chips"></div>
 <div class="wrap">
   <aside class="side">
-    <div id="list-seoul" class="citylist on"></div>
-    <div id="list-busan" class="citylist"></div>
-    <div id="list-jeju" class="citylist"></div>
+    <div class="sheet-handle" id="sheet-handle"><span class="bar"></span>Places ↕</div>
+    <div class="lists">
+      <div id="list-seoul" class="citylist on"></div>
+      <div id="list-busan" class="citylist"></div>
+      <div id="list-jeju" class="citylist"></div>
+    </div>
   </aside>
   <div class="mapsarea">
     <div id="map-seoul" class="mapbox on"></div>
@@ -764,7 +782,7 @@ function buildMap(city) {
   });
   map.addControl(new FitCtl());
   const ZpCtl = L.Control.extend({
-    options: { position: "bottomleft" },
+    options: { position: "topright" },
     onAdd: function () { return L.DomUtil.create("div", "zoompct leaflet-bar"); }
   });
   const zpCtl = new ZpCtl();
@@ -790,7 +808,7 @@ function fitVisible(city) {
 function showCity(city) {
   document.querySelectorAll(".mapbox").forEach(d => d.classList.remove("on"));
   document.querySelectorAll(".citylist").forEach(d => d.classList.remove("on"));
-  document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("on"));
+  document.querySelectorAll(".topbar button").forEach(b => b.classList.remove("on"));
   document.getElementById("map-" + city).classList.add("on");
   document.getElementById("list-" + city).classList.add("on");
   document.getElementById("tb-" + city).classList.add("on");
@@ -938,6 +956,8 @@ async function loadPhotos(city, i, elId) {
 }
 
 function focusPlace(city, i) {
+  // on mobile, collapse the bottom sheet so the map (and the pin) is visible
+  if (window.matchMedia("(max-width: 820px)").matches) document.querySelector(".side").classList.remove("open");
   const m = markerRefs[city][i];
   maps[city].flyTo(m.getLatLng(), Math.max(maps[city].getZoom(), 14), { duration: 0.6 });
   setTimeout(() => m.openPopup(), 650);
@@ -1080,7 +1100,7 @@ function drawMetro(city, data) {
 }
 
 // exits: numbered amber boxes + dashed connector to their station.
-const ENTR_ZOOM = 0.92 * 19; // exit boxes visible from zoom 92%+ (first step that qualifies: 95%)
+const ENTR_ZOOM = 0.89 * 19; // exit boxes visible from zoom 89%+ (first step that qualifies: zoom 17 ≈ 89%)
 const metroView = {};
 
 // one-time: find each exit's station (within 300 m) for the connector line
@@ -1254,10 +1274,36 @@ async function loadAllMetro() {
 const hint = document.createElement("div");
 hint.className = "chip hint";
 hint.innerHTML = "★ = popularity (★★★★★ = 8+ sources) · <span class='ring'></span> everyone goes · <span class='ring dashed'></span> locals go = local gem · ⚠️ = closure/caveat &nbsp;|&nbsp; click chips to filter · re-validated 2026-07-22";
+
+// mobile-only ⓘ chip that pops the legend as an overlay card
+const infoChip = document.createElement("div");
+infoChip.className = "chip infochip";
+infoChip.textContent = "ⓘ legend";
+infoChip.onclick = e => { e.stopPropagation(); hint.classList.toggle("show"); };
+chipsEl.appendChild(infoChip);
 chipsEl.appendChild(hint);
+document.addEventListener("click", e => {
+  if (hint.classList.contains("show") && !hint.contains(e.target) && e.target !== infoChip) hint.classList.remove("show");
+});
+
+// mobile bottom sheet: tap the handle to slide the place list up/down
+const sideEl = document.querySelector(".side");
+document.getElementById("sheet-handle").onclick = () => sideEl.classList.toggle("open");
+
+// measure header + tabs + chips so map height uses the real remaining space (--chrome)
+function setChromeVar() {
+  const h = document.querySelector(".topbar").offsetHeight + chipsEl.offsetHeight;
+  document.documentElement.style.setProperty("--chrome", (h + 2) + "px");
+}
+window.addEventListener("resize", () => {
+  setChromeVar();
+  Object.values(maps).forEach(m => { try { m.invalidateSize(); } catch (e) {} });
+});
 
 buildMap("seoul"); buildMap("busan"); buildMap("jeju");
 buildSidebar("seoul"); buildSidebar("busan"); buildSidebar("jeju");
+setChromeVar();
+setTimeout(() => Object.values(maps).forEach(m => { try { m.invalidateSize(); } catch (e) {} }), 100);
 loadAllMetro();
 </script>
 </body>
