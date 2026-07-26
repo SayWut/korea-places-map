@@ -58,6 +58,9 @@
   .fitbtn { background: #fff; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; user-select: none; white-space: nowrap; }
   .fitbtn:hover { background: #f2f2ef; }
   .zoompct { background: #fff; padding: 3px 9px; font-size: 11px; font-weight: 600; color: #333; }
+  .locbtn { padding: 6px 8px; line-height: 0; color: #444; }
+  .mydot { width: 14px; height: 14px; border-radius: 50%; background: #1a73e8; border: 2.5px solid #fff; box-shadow: 0 0 0 2px rgba(26,115,232,0.35), 0 1px 6px rgba(0,0,0,0.4); animation: locpulse 2s ease-out infinite; }
+  @keyframes locpulse { 0% { box-shadow: 0 0 0 2px rgba(26,115,232,0.35); } 50% { box-shadow: 0 0 0 8px rgba(26,115,232,0.15); } 100% { box-shadow: 0 0 0 2px rgba(26,115,232,0.35); } }
   @media (max-width: 820px) {
     /* chips: one horizontally-scrollable row instead of 5-6 wrapped lines */
     .chips { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -787,6 +790,18 @@ function buildMap(city) {
   });
   const zpCtl = new ZpCtl();
   map.addControl(zpCtl);
+  const LocCtl = L.Control.extend({
+    options: { position: "topleft" },
+    onAdd: function () {
+      const btn = L.DomUtil.create("div", "fitbtn locbtn leaflet-bar");
+      btn.innerHTML = "<svg width='15' height='15' viewBox='0 0 24 24' fill='currentColor'><path d='M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z'/></svg>";
+      btn.title = "My location";
+      L.DomEvent.on(btn, "click", e => { L.DomEvent.stopPropagation(e); locateClick(); });
+      L.DomEvent.disableClickPropagation(btn);
+      return btn;
+    }
+  });
+  map.addControl(new LocCtl());
   const updZp = () => { zpCtl.getContainer().textContent = "zoom " + Math.round(map.getZoom() / 19 * 100) + "%"; };
   map.on("zoomend", updZp);
   setTimeout(updZp, 100);
@@ -1299,6 +1314,73 @@ window.addEventListener("resize", () => {
   setChromeVar();
   Object.values(maps).forEach(m => { try { m.invalidateSize(); } catch (e) {} });
 });
+
+// --- my location: always-on blue dot (if permitted); target button zooms to it ---
+// On load: if permission is already granted, tracking starts silently — no prompt.
+// Button click: zooms to the dot; if there's no permission yet, THIS triggers the browser ask.
+let locWatch = null, locLast = null, locCenterNext = false;
+const locMarkers = {}, locCircles = {};
+
+function curCity() { return document.querySelector(".mapbox.on").id.slice(4); }
+
+function startLocate(centerOnFix) {
+  if (!navigator.geolocation) return;
+  locCenterNext = locCenterNext || centerOnFix;
+  if (locWatch !== null) return;
+  locWatch = navigator.geolocation.watchPosition(onLocFix, onLocErr,
+    { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+}
+
+function locateClick() {
+  if (locLast) {
+    const m = maps[curCity()];
+    m.flyTo(locLast, Math.max(m.getZoom(), 16), { duration: 0.8 });
+  } else {
+    startLocate(true); // prompts for permission if needed, zooms once the first fix lands
+  }
+}
+
+function onLocFix(pos) {
+  locLast = [pos.coords.latitude, pos.coords.longitude];
+  const acc = pos.coords.accuracy || 0;
+  for (const ct in maps) {
+    if (!locMarkers[ct]) {
+      locMarkers[ct] = L.marker(locLast, {
+        icon: L.divIcon({ className: "", html: "<div class='mydot'></div>", iconSize: [18, 18], iconAnchor: [9, 9] }),
+        interactive: false, zIndexOffset: 10000
+      }).addTo(maps[ct]);
+      locCircles[ct] = L.circle(locLast, { radius: acc, weight: 1, color: "#1a73e8", fillColor: "#1a73e8", fillOpacity: 0.12, interactive: false }).addTo(maps[ct]);
+    } else {
+      locMarkers[ct].setLatLng(locLast);
+      locCircles[ct].setLatLng(locLast).setRadius(acc);
+    }
+  }
+  if (locCenterNext) {
+    locCenterNext = false;
+    const m = maps[curCity()];
+    m.flyTo(locLast, Math.max(m.getZoom(), 16), { duration: 0.8 });
+  }
+}
+
+function onLocErr(e) {
+  const wasUserAsk = locCenterNext;
+  locCenterNext = false;
+  if (locWatch !== null) { navigator.geolocation.clearWatch(locWatch); locWatch = null; }
+  for (const ct in locMarkers) {
+    maps[ct].removeLayer(locMarkers[ct]); maps[ct].removeLayer(locCircles[ct]);
+    delete locMarkers[ct]; delete locCircles[ct];
+  }
+  locLast = null;
+  if (wasUserAsk) alert("Couldn't get your location: " + e.message);
+}
+
+// auto-start tracking on load if permission was already granted (never prompts by itself)
+if (navigator.permissions && navigator.permissions.query) {
+  navigator.permissions.query({ name: "geolocation" }).then(st => {
+    if (st.state === "granted") startLocate(false);
+    st.onchange = () => { if (st.state === "granted") startLocate(false); };
+  }).catch(() => {});
+}
 
 buildMap("seoul"); buildMap("busan"); buildMap("jeju");
 buildSidebar("seoul"); buildSidebar("busan"); buildSidebar("jeju");
