@@ -60,11 +60,11 @@
   .zoompct { background: #fff; padding: 3px 9px; font-size: 11px; font-weight: 600; color: #333; }
   .locbtn { padding: 6px 8px; line-height: 0; color: #444; }
   .myloc { position: relative; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; }
-  .mybeam { display: none; position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -60px 0 0 -30px;
+  .mybeam { display: none; position: absolute; left: 50%; top: 50%; width: 44px; height: 48px; margin: -48px 0 0 -22px;
             transform-origin: 50% 100%; transition: transform 0.2s linear; pointer-events: none;
-            background: conic-gradient(from -28deg at 50% 100%, rgba(26,115,232,0.45) 0deg 56deg, transparent 56deg 360deg);
-            -webkit-mask: radial-gradient(circle at 50% 100%, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.3) 55%, transparent 80%);
-            mask: radial-gradient(circle at 50% 100%, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.3) 55%, transparent 80%); }
+            background: linear-gradient(to top, rgba(26,115,232,0.55), rgba(26,115,232,0));
+            clip-path: polygon(50% 100%, 12% 0%, 88% 0%);
+            -webkit-clip-path: polygon(50% 100%, 12% 0%, 88% 0%); }
   .mydot { width: 14px; height: 14px; border-radius: 50%; background: #1a73e8; border: 2.5px solid #fff; box-shadow: 0 0 0 2px rgba(26,115,232,0.35), 0 1px 6px rgba(0,0,0,0.4); animation: locpulse 2s ease-out infinite; }
   @keyframes locpulse { 0% { box-shadow: 0 0 0 2px rgba(26,115,232,0.35); } 50% { box-shadow: 0 0 0 8px rgba(26,115,232,0.15); } 100% { box-shadow: 0 0 0 2px rgba(26,115,232,0.35); } }
   @media (max-width: 820px) {
@@ -1415,18 +1415,25 @@ function setBeam(h) {
     if (beam) { beam.style.display = "block"; beam.style.transform = "rotate(" + h + "deg)"; }
   }
 }
-function onHeading(e) {
-  let h = null;
-  if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading; // iOS: compass degrees from north
-  else if (e.absolute && typeof e.alpha === "number") h = 360 - e.alpha;      // Android: absolute orientation
-  if (h == null) return;
+let absSeen = false; // an absolute compass source is delivering — ignore relative readings
+function applyHeading(h) {
   h = (h + (screen.orientation && screen.orientation.angle || 0) + 360) % 360;
   setBeam(h);
 }
+function onHeadingAbs(e) {
+  if (typeof e.alpha === "number") { absSeen = true; applyHeading(360 - e.alpha); }
+}
+function onHeadingAny(e) {
+  if (typeof e.webkitCompassHeading === "number") { absSeen = true; applyHeading(e.webkitCompassHeading); return; } // iOS
+  if (absSeen) return;
+  if (typeof e.alpha === "number") applyHeading(360 - e.alpha); // relative fallback — better a slightly-off beam than none
+}
 function startHeading() {
   if (headingOn) return;
-  if ("ondeviceorientationabsolute" in window) { window.addEventListener("deviceorientationabsolute", onHeading); headingOn = true; }
-  else if (window.DeviceOrientationEvent) { window.addEventListener("deviceorientation", onHeading); headingOn = true; }
+  headingOn = true;
+  // listen to both: some Androids only fire one of the two
+  window.addEventListener("deviceorientationabsolute", onHeadingAbs);
+  window.addEventListener("deviceorientation", onHeadingAny);
 }
 function requestHeading() {
   if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function") {
