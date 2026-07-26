@@ -1410,6 +1410,21 @@ function locateClick() {
 
 // --- compass beam: shows which way the phone is facing, like Google Maps ---
 let headingOn = false;
+
+// diagnostics: open the site with ?compass to see live sensor readings,
+// or ?beamtest to force the cone visible at 45° (tests rendering without sensors)
+const dbgEl = (() => {
+  if (!new URLSearchParams(location.search).has("compass")) return null;
+  const d = document.createElement("div");
+  d.style.cssText = "position:fixed;bottom:4px;left:4px;z-index:99999;background:rgba(0,0,0,0.8);color:#0f0;font:11px/1.4 monospace;padding:4px 8px;border-radius:4px;pointer-events:none";
+  d.textContent = "compass: waiting for events…";
+  document.body.appendChild(d);
+  return d;
+})();
+function dbg(t) { if (dbgEl) dbgEl.textContent = t; }
+if (new URLSearchParams(location.search).has("beamtest")) {
+  const t = setInterval(() => { if (Object.keys(locMarkers).length) { setBeam(45); clearInterval(t); } }, 500);
+}
 function setBeam(h) {
   for (const ct in locMarkers) {
     const el = locMarkers[ct].getElement();
@@ -1424,9 +1439,11 @@ function applyHeading(h) {
   setBeam(h);
 }
 function onHeadingAbs(e) {
+  dbg("abs event · alpha=" + e.alpha + " · markers=" + Object.keys(locMarkers).length);
   if (typeof e.alpha === "number") { absSeen = true; applyHeading(360 - e.alpha); }
 }
 function onHeadingAny(e) {
+  dbg("rel event · alpha=" + e.alpha + " · webkit=" + e.webkitCompassHeading + " · markers=" + Object.keys(locMarkers).length);
   if (typeof e.webkitCompassHeading === "number") { absSeen = true; applyHeading(e.webkitCompassHeading); return; } // iOS
   if (absSeen) return;
   if (typeof e.alpha === "number") applyHeading(360 - e.alpha); // relative fallback — better a slightly-off beam than none
