@@ -73,6 +73,7 @@
     /* map fills the real visible screen; place list becomes a slide-up bottom sheet */
     .wrap { display: block; height: auto; min-height: 0; }
     .mapsarea { height: calc(100dvh - var(--chrome, 130px)); }
+    .leaflet-control-zoom { display: none; } /* pinch to zoom — the +/- buttons just eat space */
     .side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2500; width: 100%; min-width: 0; height: 74dvh;
             overflow: hidden; border-right: none; border-top: 1px solid #ddd; border-radius: 14px 14px 0 0;
             box-shadow: 0 -4px 18px rgba(0,0,0,0.18);
@@ -767,6 +768,12 @@ function buildMap(city) {
       { maxWidth: 360 }
     );
     m.on("popupopen", () => loadPhotos(city, i, "pp-" + city + "-" + i).then(() => { const pp = m.getPopup(); if (pp) pp.update(); }));
+    // phones: the popup card is bigger than the screen — open the place in the list instead
+    if (m._openPopup) m.off("click", m._openPopup, m); // disable Leaflet's auto-popup; we decide per device
+    m.on("click", () => {
+      if (window.matchMedia("(max-width: 820px)").matches) openInList(city, i);
+      else m.openPopup();
+    });
     m.addTo(groups[city][p.cat]);
     markerRefs[city].push(m);
     bounds.push([p.lat, p.lng]);
@@ -971,11 +978,27 @@ async function loadPhotos(city, i, elId) {
 }
 
 function focusPlace(city, i) {
+  const mobile = window.matchMedia("(max-width: 820px)").matches;
   // on mobile, collapse the bottom sheet so the map (and the pin) is visible
-  if (window.matchMedia("(max-width: 820px)").matches) document.querySelector(".side").classList.remove("open");
+  if (mobile) document.querySelector(".side").classList.remove("open");
   const m = markerRefs[city][i];
   maps[city].flyTo(m.getLatLng(), Math.max(maps[city].getZoom(), 14), { duration: 0.6 });
-  setTimeout(() => m.openPopup(), 650);
+  if (!mobile) setTimeout(() => m.openPopup(), 650); // popup card is desktop-only
+}
+
+// mobile: tapping a pin slides the list up, opens its section and highlights the place
+function openInList(city, i) {
+  const strip = document.getElementById("sp-" + city + "-" + i);
+  if (!strip) return;
+  const item = strip.closest(".item"), sec = item.closest(".sec");
+  sec.classList.remove("closed");
+  document.querySelector(".side").classList.add("open");
+  setTimeout(() => { // wait for the sheet slide-up before scrolling
+    item.scrollIntoView({ block: "center", behavior: "smooth" });
+    item.style.transition = "background 0.3s";
+    item.style.background = "#fff3c4";
+    setTimeout(() => { item.style.background = ""; }, 1800);
+  }, 280);
 }
 
 function buildSidebar(city) {
