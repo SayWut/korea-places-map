@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: korea-places-map
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
