@@ -1324,9 +1324,41 @@ document.addEventListener("click", e => {
   if (hint.classList.contains("show") && !hint.contains(e.target) && e.target !== infoChip) hint.classList.remove("show");
 });
 
-// mobile bottom sheet: tap the handle to slide the place list up/down
+// mobile bottom sheet: tap the handle OR drag it with a finger to slide the list up/down
 const sideEl = document.querySelector(".side");
-document.getElementById("sheet-handle").onclick = () => sideEl.classList.toggle("open");
+const sheetHandle = document.getElementById("sheet-handle");
+let shDrag = false, shMoved = false, shStartY = 0, shStartOff = 0, shTravel = 0;
+
+sheetHandle.onclick = () => {
+  if (shMoved) { shMoved = false; return; } // this click was the tail of a drag — ignore
+  sideEl.classList.toggle("open");
+};
+sheetHandle.addEventListener("touchstart", e => {
+  shDrag = true; shMoved = false;
+  shStartY = e.touches[0].clientY;
+  shTravel = sideEl.offsetHeight - 48; // distance between open and closed positions
+  shStartOff = sideEl.classList.contains("open") ? 0 : shTravel;
+  sideEl.style.transition = "none"; // sheet follows the finger 1:1 while dragging
+}, { passive: true });
+sheetHandle.addEventListener("touchmove", e => {
+  if (!shDrag) return;
+  const dy = e.touches[0].clientY - shStartY;
+  if (Math.abs(dy) > 6) shMoved = true;
+  const off = Math.min(shTravel, Math.max(0, shStartOff + dy));
+  sideEl.style.transform = "translateY(" + off + "px)";
+}, { passive: true });
+sheetHandle.addEventListener("touchend", e => {
+  if (!shDrag) return;
+  shDrag = false;
+  sideEl.style.transition = ""; // restore the snap animation
+  sideEl.style.transform = "";
+  if (shMoved) {
+    const dy = e.changedTouches[0].clientY - shStartY;
+    if (dy < -60) sideEl.classList.add("open");        // flicked/dragged up
+    else if (dy > 60) sideEl.classList.remove("open"); // flicked/dragged down
+    // small wiggle (< 60px): snap back to whatever state it was in
+  }
+});
 
 // measure header + tabs + chips so map height uses the real remaining space (--chrome)
 function setChromeVar() {
