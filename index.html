@@ -40,6 +40,8 @@
   .idot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; margin-right: 7px; vertical-align: -1px; box-sizing: border-box; }
   .itxt { font-size: 12px; color: #444; line-height: 1.45; margin-top: 2px; }
   .ilink { font-size: 11.5px; }
+  .linkrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 5px; }
+  .ilink.nav { color: #03c75a; font-weight: 600; }
   .photostrip { display: flex; gap: 4px; overflow-x: auto; margin-top: 6px; padding-bottom: 2px; }
   .photostrip img { height: 88px; border-radius: 6px; flex: 0 0 auto; cursor: pointer; }
   .noimg { font-size: 11.5px; color: #888; }
@@ -697,6 +699,15 @@ if (window.PLACES_BUSAN) DATA.busan = window.PLACES_BUSAN;
 if (window.PLACES_JEJU) DATA.jeju = window.PLACES_JEJU;
 
 const CITY_LABEL = { seoul: "Seoul", busan: "Busan", jeju: "Jeju" };
+const CITY_KR = { seoul: "서울", busan: "부산", jeju: "제주" };
+
+// Naver Map is the nav app that actually works in Korea (Google Maps has no driving/
+// walking directions here). Prefer the Korean name — Naver matches it far better.
+function naverUrl(p, city) {
+  const term = p.k || p.q || p.n;
+  const scope = p.k ? CITY_KR[city] : CITY_LABEL[city];
+  return "https://map.naver.com/p/search/" + encodeURIComponent(scope + " " + term);
+}
 const maps = {}, groups = {}, markerRefs = { seoul: [], busan: [], jeju: [] };
 const fitted = { seoul: true }; // Seoul is fitted at load; others on first tab open
 
@@ -739,7 +750,7 @@ function srcHtml(s) {
 }
 
 // One card body used by both the popup and the sidebar. Missing fields simply don't render.
-function cardHtml(p, query) {
+function cardHtml(p, query, city) {
   return (p.desc ? "<div class='itxt'>" + p.desc + "</div>" : "") +
     fLine("lbl", "Do", p.todo) +
     fLine("lbl3", "Best time to go", p.best) +
@@ -752,7 +763,10 @@ function cardHtml(p, query) {
     fLine("lbl2", "Nearby", p.near) +
     (p.say ? "<div class='itxt say'>“" + p.say + "”</div>" : "") +
     srcHtml(p.src) +
-    "<a class='ilink' target='_blank' href='https://www.google.com/maps/search/?api=1&query=" + query + "'>Google Maps ↗</a>";
+    "<div class='linkrow'>" +
+      "<a class='ilink' target='_blank' href='https://www.google.com/maps/search/?api=1&query=" + query + "'>Google Maps ↗</a>" +
+      "<a class='ilink nav' target='_blank' href='" + naverUrl(p, city) + "'>🇰🇷 Naver Map ↗</a>" +
+    "</div>";
 }
 
 function buildMap(city) {
@@ -772,7 +786,7 @@ function buildMap(city) {
     m.bindPopup(
       "<b>" + p.n + (p.k ? " <span class='kn'>" + p.k + "</span>" : "") + "</b>" + tagHtml(p.cat, p.code) + "<br>" +
       "<span class='catline'>" + CATS[p.cat].label + "</span>" +
-      cardHtml(p, query) +
+      cardHtml(p, query, city) +
       "<div class='photostrip' id='pp-" + city + "-" + i + "'></div>",
       { maxWidth: 360 }
     );
@@ -1040,7 +1054,7 @@ function buildSidebar(city) {
       item.innerHTML =
         "<div class='iname'>" + dotHtml + p.n + (p.k ? " <span class='kn'>" + p.k + "</span>" : "") +
         tagHtml(c, p.code) + "</div>" +
-        cardHtml(p, query);
+        cardHtml(p, query, city);
       const pb = document.createElement("span");
       pb.className = "photobtn";
       pb.textContent = "Show photos";
