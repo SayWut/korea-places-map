@@ -119,8 +119,9 @@ function cardHtml(p, query, city) {
 function buildMap(city) {
   const map = L.map("map-" + city, { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, wheelDebounceTime: 30 });
   map.createPane("metro").style.zIndex = 350; // under the markers
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    attribution: '&copy; OpenStreetMap contributors &copy; CARTO', maxZoom: 19
+  // OSM standard tiles (CARTO's free basemaps started requiring an API key — checked 2026-12-12)
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors', maxZoom: 19
   }).addTo(map);
   groups[city] = {};
   for (const c in CATS) groups[city][c] = L.layerGroup().addTo(map);
