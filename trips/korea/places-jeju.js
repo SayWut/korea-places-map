@@ -1,5 +1,5 @@
-// Jeju place data — generated 2026-07-23 from validated research (places/jeju.md). Canonical for places-map.html; inline DATA there is fallback.
-window.PLACES_JEJU = [
+// Jeju place data — generated 2026-07-23 from validated research (places/jeju.md). Loaded by map.html?trip=korea.
+(window.PLACES ||= {}).jeju = [
  { n:"Seongsan Ilchulbong", k:"성산일출봉", lat:33.4587, lng:126.9425, cat:"cul", pop:5, sig:"b",
    desc:"A 182m UNESCO volcanic tuff cone rising sheer out of the sea — Jeju's signature image, 'Sunrise Peak'.",
    todo:"25-min stair climb to the crater rim, then walk the coastal path at the base — the best view is OF the cone, not from it.",

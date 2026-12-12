@@ -1,7 +1,7 @@
-// Busan place data — generated 2026-07-23 from validated research (places/busan.md). Canonical for places-map.html; inline DATA there is fallback.
+// Busan place data — generated 2026-07-23 from validated research (places/busan.md). Loaded by map.html?trip=korea.
 // Trip window: Aug 6–9, 2026 (Thu–Sun · beach high season · Busan Sea Festival Aug 7–13 at Dadaepo).
 // transit = honest one-way estimate from Maison de Denbasta, Seomyeon (Lines 1+2 junction).
-window.PLACES_BUSAN = [
+(window.PLACES ||= {}).busan = [
  { n:"Maison de Denbasta — Busan base", lat:35.1535, lng:129.0585, cat:"stay",
    desc:"Busan base: Aug 6 – 9 (3 nights). Reserved, not paid. Tel +82 51-807-2341.",
    todo:"Check-in Thu Aug 6 16:00 · check-out Sun Aug 9 11:00. Address: 12-10 Jungang-daero 680beon-gil, Busanjin-gu.",

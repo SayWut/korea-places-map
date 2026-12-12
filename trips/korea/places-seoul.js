@@ -1,5 +1,5 @@
-// Seoul place data — generated 2026-07-23 from validated research (places/seoul.md). Canonical for places-map.html; inline DATA there is fallback.
-window.PLACES_SEOUL = [
+// Seoul place data — generated 2026-07-23 from validated research (places/seoul.md). Loaded by map.html?trip=korea.
+(window.PLACES ||= {}).seoul = [
  { n:"New Seoul Hotel — stay #1", lat:37.5695, lng:126.9745, cat:"stay", q:"New Seoul Hotel Sejong-daero Seoul",
    desc:"Trip base #1: Jul 31 – Aug 6 (6 nights). Reserved, not paid. Tel +82 2-735-8800.",
    todo:"Check-in Fri Jul 31 15:00 · check-out Thu Aug 6 11:00. Address: 16 Sejong-daero 22-gil, Jung-gu.",

@@ -1,5 +1,5 @@
-// Essentials — the trip knowledge base, rendered as the 4th tab of the map app.
-// Source of truth: the trip folder's apps.md / transport.md / good-to-know.md /
+// Essentials — the trip knowledge base, rendered as the Essentials tab of map.html?trip=korea.
+// Source of truth: korea/ apps.md / transport.md / good-to-know.md /
 // jeju-car-rental.md. Keep in sync when those change.
 // No personal data, no bookings, no dates — this is the generic "how Korea works" reference.
 //
