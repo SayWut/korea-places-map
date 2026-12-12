@@ -62,11 +62,11 @@ const fitted = { [CITIES[0].id]: true }; // first city is fitted at load; others
 
 function catIcon(cat, local) {
   const c = CATS[cat];
-  const size = cat === "stay" ? 28 : 23;
-  const fs = cat === "stay" ? 15 : 12;
+  const size = cat === "stay" ? 33 : 28;
+  const fs = cat === "stay" ? 17 : 14;
   return L.divIcon({
     className: "", iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2],
-    html: "<div class='cpin" + (local && local[1] === "k" ? " loc" : "") + "' style='width:" + size + "px;height:" + size + "px;font-size:" + fs + "px;border-color:" + c.color + "'>" + c.icon + "</div>"
+    html: "<div class='cpin" + (local && local[1] === "k" ? " loc" : "") + "' style='width:" + size + "px;height:" + size + "px;font-size:" + fs + "px;background:" + c.color + "'>" + c.icon + "</div>"
   });
 }
 
@@ -120,6 +120,7 @@ function cardHtml(p, query, city) {
 
 function buildMap(city) {
   const map = L.map("map-" + city, { scrollWheelZoom: true, wheelPxPerZoomLevel: 120, wheelDebounceTime: 30 });
+  map.createPane("metroCasing").style.zIndex = 340; // white edge under every line, so it never covers a neighbouring line
   map.createPane("metro").style.zIndex = 350; // under the markers
   // OSM standard tiles (CARTO's free basemaps started requiring an API key — checked 2026-12-12)
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -132,7 +133,7 @@ function buildMap(city) {
     const p = norm(raw);
     const m = L.marker([p.lat, p.lng], { icon: catIcon(p.cat, p.code), zIndexOffset: p.cat === "stay" ? 500 : 0 });
     const query = encodeURIComponent((p.q || p.n) + ", " + CITY_LABEL[city] + ", " + TRIP.country);
-    m.bindTooltip(p.n, { direction: "top", offset: [0, -14] });
+    m.bindTooltip(p.n, { direction: "top", offset: [0, -17] });
     m.bindPopup(
       "<b>" + p.n + (p.k ? " <span class='kn'>" + p.k + "</span>" : "") + "</b>" + tagHtml(p.cat, p.code) + "<br>" +
       "<span class='catline'>" + CATS[p.cat].label + "</span>" +
@@ -512,14 +513,16 @@ function simplifyMetro(j) {
 
 function drawMetro(city, data) {
   data.routes.forEach(rt => {
-    rt.s.forEach(seg => {
-      L.polyline(seg, { pane: "metro", color: rt.c, weight: rt.k === "tram" ? 1.6 : 2.5, opacity: 0.55 })
-        .bindTooltip(rt.n, { sticky: true })
-        .addTo(metroLayers[city]);
-    });
+    // one multi-polyline per route (not per way): solid colour on a white casing
+    const w = rt.k === "tram" ? 3 : 4.5;
+    L.polyline(rt.s, { pane: "metroCasing", color: "#fff", weight: w + 3, opacity: 1, interactive: false })
+      .addTo(metroLayers[city]);
+    L.polyline(rt.s, { pane: "metro", color: rt.c, weight: w, opacity: 1 })
+      .bindTooltip(rt.n, { sticky: true })
+      .addTo(metroLayers[city]);
   });
   (data.stations || []).forEach(st => {
-    L.circleMarker([st.a, st.o], { pane: "metro", radius: 3.5, color: "#333", weight: 1.5, fillColor: "#fff", fillOpacity: 1 })
+    L.circleMarker([st.a, st.o], { pane: "metro", radius: 4, color: "#222", weight: 2, fillColor: "#fff", fillOpacity: 1 })
       .bindTooltip(st.n)
       .addTo(metroStations[city]);
   });

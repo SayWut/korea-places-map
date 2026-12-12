@@ -19,7 +19,7 @@
   .chip .dot { width: 10px; height: 10px; border-radius: 50%; }
   .chip.off { opacity: 0.35; }
   .chip.hint { border: none; cursor: default; color: #666; }
-  .ring { display: inline-block; vertical-align: -2px; box-sizing: content-box; width: 10px; height: 10px; border-radius: 50%; border: 3px solid #666; background: #fff; }
+  .ring { display: inline-block; vertical-align: -3px; box-sizing: border-box; width: 15px; height: 15px; margin: 0 2px; border-radius: 50%; border: 2px solid #fff; background: #777; box-shadow: 0 0 0 1.5px rgba(0,0,0,0.55); }
   .solid { display: inline-block; vertical-align: -2px; width: 10px; height: 10px; border-radius: 50%; background: #666; }
   .wrap { display: flex; height: calc(100dvh - var(--chrome, 105px)); min-height: 420px; }
   .sheet-handle { display: none; }
@@ -144,7 +144,9 @@
   .tag.l { background: #c2571f; }
   .tag.h { background: #795548; }
   .tag.e { background: #5b7fd0; }
-  .cpin { border-radius: 50%; background: #fff; border: 2.5px solid #666; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,0.35); box-sizing: border-box; }
+  /* basemap muted so pins + transit lines carry the colour (tune here) */
+  .leaflet-tile-pane { filter: saturate(0.45) contrast(0.9) brightness(1.06); }
+  .cpin { border-radius: 50%; background: #666; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1.5px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.5); box-sizing: border-box; }
   .cpin.loc { border-style: dashed; }
   .ring.dashed { border-style: dashed; }
   .exbox { min-width: 15px; height: 15px; padding: 0 2px; background: #fcd34d; border: 1.5px solid #b7791f; border-radius: 3px; font: 700 10px/15px -apple-system, Arial, sans-serif; text-align: center; color: #5f370e; box-shadow: 0 1px 2px rgba(0,0,0,0.3); }
