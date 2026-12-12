@@ -11,6 +11,8 @@ const CATS = {
   exp:  { label: "Must-do experience", color: "#3a7bd5", icon: "⭐" },
   trip: { label: "Day trip",           color: "#7a8288", icon: "🚌" }
 };
+// a trip can add its own categories (e.g. a seasonal layer) via TRIP.cats — same shape as above
+Object.assign(CATS, TRIP.cats || {});
 
 // ---- trip config: window.TRIP (trips/<id>/trip.js) + window.PLACES (trips/<id>/places-<city>.js) ----
 const CITIES = TRIP.cities;

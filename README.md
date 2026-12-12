@@ -41,7 +41,7 @@ The following load client-side at runtime: Leaflet from cdnjs, map tiles, transi
 
 ## Place fields
 
-Each place is an object: `n` name · `k` name in local script · `lat`, `lng` · `cat` (`stay cul mus des shop mkt hike exp trip`) · `q` search-query override · `pop` 1–5 popularity · `sig` `b`/`k`/`e` (everyone / locals / only tourists) · `desc` · `todo` · `best` · `stay` · `arrive` · `cost` · `hours` · `book` · `wx` (`in shade sun night`) · `near` · `say` · `src{official,booking,research[]}`. Missing fields simply don't render.
+Each place is an object: `n` name · `k` name in local script · `lat`, `lng` · `cat` (`stay cul mus des shop mkt hike exp trip`, plus any the trip adds in `trip.js` → `cats: { id: {label, color, icon} }`, e.g. Prague's seasonal `fest`) · `q` search-query override · `pop` 1–5 popularity · `sig` `b`/`k`/`e` (everyone / locals / only tourists) · `desc` · `todo` · `best` · `stay` · `arrive` · `cost` · `hours` · `book` · `wx` (`in shade sun night`) · `near` · `say` · `src{official,booking,research[]}`. Missing fields simply don't render.
 
 The data is generated from the trip knowledge base (`<trip>/places/<city>.md` in the parent trip folder). Keep the two in sync.
 
