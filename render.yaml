@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: korea-places-map
+    name: trip-maps
     runtime: static
     buildCommand: ""
     staticPublishPath: .

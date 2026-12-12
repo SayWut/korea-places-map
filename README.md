@@ -1,36 +1,53 @@
-# South Korea Trip — Places Map
+# Trip Maps
 
-Interactive map of all researched places for the Seoul + Busan + Jeju trip (Jul 31 – Aug 15, 2026). Pure static site — no build step, no backend.
+Interactive places maps for all trips: South Korea (Seoul · Busan · Jeju, 2026) and Prague (planning). It's a pure static site with no build step and no backend.
 
 ## Files
 
-- `index.html` — the whole app: Leaflet map per city (Seoul / Busan / Jeju tabs), category filter chips, sidebar place cards, photo lightbox, plus the **Essentials** tab
-- `places-data-seoul.js`, `places-data-busan.js`, `places-data-jeju.js` — place data (canonical; the inline data in index.html is a fallback)
-- `essentials-data.js` — the Essentials tab content: Apps · Getting Around · Between Cities · Money & Pay · SIM & Data · Jeju Car Rental · Good to Know. Generic reference only — no bookings, dates or personal details. Mirrors `apps.md`, `transport.md`, `good-to-know.md`, `jeju-car-rental.md` in the parent trip folder
-- `render.yaml` — Render Blueprint for one-click deploy as a static site
-- `setup.sh` — one-time script that pulls the files in from the trip folder and creates the git repo
+```
+index.html             trip picker — a card per trip, built from trips.js
+map.html               map page markup + CSS; ?trip=<id> picks the trip
+map.js                 the map engine (generic — no trip-specific code)
+trips.js               window.TRIPS — the list of trips (picker + valid ids)
+trips/<id>/
+  trip.js              window.TRIP — the trip's config (cities, transit, nav apps…)
+  places-<city>.js     the places of one city (window.PLACES.<city>)
+  essentials.js        optional 📋 Essentials tab (window ESSENTIALS)
+render.yaml            Render Blueprint — static site, publish dir "."
+```
 
-Everything external loads client-side at runtime: Leaflet from cdnjs, metro lines/stations from OpenStreetMap (Overpass API), photos from Wikimedia Commons. Internet required on first load.
+`map.html?trip=<id>` loads, in order: `trips/<id>/trip.js` → each `places-<city>.js` → `essentials.js` (if `essentials: true`) → `map.js`. An unknown id redirects to the picker. Everything loads as plain `<script>` tags, so opening `index.html` straight from disk works too.
 
-## Run locally
+The following load client-side at runtime: Leaflet from cdnjs, map tiles, transit lines/stations from OpenStreetMap (Overpass API), and photos from Wikipedia / Wikimedia Commons. An internet connection is required.
 
-Open `index.html` in a browser. That's it.
+## Adding a trip
 
-## Deploy to Render
+1. Create `trips/<id>/trip.js` (copy `trips/prague/trip.js`):
 
-Option A — dashboard: New → Static Site → connect the GitHub repo → leave Build Command empty, set Publish Directory to `.` → Create.
+   | Field | Meaning |
+   |---|---|
+   | `id` | same as the folder name and the `trips.js` entry |
+   | `title`, `short`, `flag` | page title; short name + flag in the top-left "‹ back to trips" link |
+   | `country` | appended to Google Maps queries ("…, Prague, Czechia") |
+   | `nav` | extra nav-app links per place: `"naver"` (Korea), `"mapy"` (Czechia). Google Maps is always shown. New providers → add to `NAV` in `map.js` |
+   | `essentials` | `true` → loads `essentials.js` and shows the Essentials tab |
+   | `cities[]` | one tab each: `{ id, label, local, center:[lat,lng], zoom, transit }` |
+   | `cities[].local` | city name in local script (서울, Praha), used for local nav-app searches |
+   | `cities[].transit` | `null`, or `{ bbox:"S,W,N,E", modes:[…] }` — OSM `route` values to draw, e.g. `"subway"`, `"light_rail"`, `"tram"` |
 
-Option B — Blueprint: New → Blueprint → connect the repo; `render.yaml` configures everything.
+2. Create `trips/<id>/places-<city>.js` for each city: `(window.PLACES ||= {}).<city> = [ … ];`. An empty array is fine; the map then opens at the city's `center`/`zoom`.
+3. Add the trip to `trips.js`, with dates as `YYYY-MM-DD` or `""` while unknown. The picker sorts trips into Now / Upcoming / Planning / Past automatically.
+4. Commit and push. Render redeploys.
 
-Free tier is fine; the site is served from Render's CDN.
+## Place fields
 
-## Updating
+Each place is an object: `n` name · `k` name in local script · `lat`, `lng` · `cat` (`stay cul mus des shop mkt hike exp trip`) · `q` search-query override · `pop` 1–5 popularity · `sig` `b`/`k`/`e` (everyone / locals / only tourists) · `desc` · `todo` · `best` · `stay` · `arrive` · `cost` · `hours` · `book` · `wx` (`in shade sun night`) · `near` · `say` · `src{official,booking,research[]}`. Missing fields simply don't render.
 
-The map data is generated from the trip knowledge base (`places/*.md` in the parent trip folder), and `essentials-data.js` from `apps.md` / `transport.md` / `good-to-know.md` / `jeju-car-rental.md`. After data changes, commit and push — Render redeploys automatically on push to `main`.
+The data is generated from the trip knowledge base (`<trip>/places/<city>.md` in the parent trip folder). Keep the two in sync.
 
-### Adding to the Essentials tab
+## Essentials tab
 
-`essentials-data.js` exports `ESSENTIALS` — an array of tabs, each `{ id, icon, title, blocks: [...] }`. Block types the renderer understands:
+`essentials.js` defines `ESSENTIALS`, an array of tabs `{ id, icon, title, blocks: [...] }`. **This is generic reference only. Never add bookings, dates or personal details.** Block types:
 
 | Type | Shape |
 |---|---|
@@ -41,4 +58,16 @@ The map data is generated from the trip knowledge base (`places/*.md` in the par
 | `check` | `{t:"check", items:["html", ...]}` — checklist |
 | `table` | `{t:"table", head:[...], rows:[[...], ...]}` |
 
-Values are raw HTML, so `<b>`, `<i>`, `<a>` and `<span class='kn'>한글</span>` all work. Adding a tab = adding an object to the array; the tab bar builds itself.
+Values are raw HTML, so `<b>`, `<i>`, `<a>` and `<span class='kn'>한글</span>` all work.
+
+## Run locally
+
+Open `index.html` in a browser, or run `python3 -m http.server` here.
+
+## Deploy to Render
+
+There are two ways:
+- **Dashboard:** New → Static Site → connect the GitHub repo. Leave the Build Command empty and set Publish Directory to `.`.
+- **Blueprint:** New → Blueprint → connect the repo; `render.yaml` configures everything.
+
+The free tier is fine. Render redeploys automatically on every push to `main`.

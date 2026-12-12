@@ -1,4 +1,79 @@
 <!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="UTF-8">
-<meta http-equiv="refresh" content="0; url=map.html?trip=korea">
-<a href="map.html?trip=korea">South Korea map</a>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trips — Places Maps</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f5f5f2; color: #222; }
+  header { padding: 28px 20px 8px; max-width: 760px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 24px; font-weight: 800; }
+  .sub { color: #777; font-size: 14px; margin-top: 4px; }
+  h2 { max-width: 760px; margin: 22px auto 8px; padding: 0 20px; font-size: 12px; font-weight: 700;
+       letter-spacing: .06em; text-transform: uppercase; color: #999; }
+  .grid { max-width: 760px; margin: 0 auto; padding: 0 20px; display: grid; gap: 12px;
+          grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+  a.card { display: flex; gap: 14px; align-items: center; padding: 16px; background: #fff; border: 1px solid #e5e5e5;
+           border-radius: 12px; color: inherit; text-decoration: none; transition: box-shadow .15s, border-color .15s; }
+  a.card:hover, a.card:focus-visible { border-color: #bbb; box-shadow: 0 2px 10px rgba(0,0,0,.08); outline: none; }
+  .flag { font-size: 40px; line-height: 1; }
+  .name { font-size: 17px; font-weight: 700; }
+  .cities { font-size: 13px; color: #555; margin-top: 2px; }
+  .dates { font-size: 12px; color: #888; margin-top: 4px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 9px; margin-left: 6px;
+           vertical-align: 2px; }
+  .b-now      { background: #dcfce7; color: #166534; }
+  .b-upcoming { background: #dbeafe; color: #1e40af; }
+  .b-planning { background: #fef3c7; color: #92400e; }
+  .b-past     { background: #eee;    color: #666; }
+  .past a.card { opacity: .8; }
+  footer { max-width: 760px; margin: 28px auto; padding: 0 20px; font-size: 12px; color: #aaa; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Trips</h1>
+  <div class="sub">Pick a trip to open its places map.</div>
+</header>
+<div id="trips"></div>
+<footer>Maps: OpenStreetMap · CARTO · Leaflet. Photos: Wikimedia Commons.</footer>
+
+<script src="trips.js"></script>
+<script>
+const today = new Date().toISOString().slice(0, 10);
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fmt = d => { const [y, m, dd] = d.split("-").map(Number); return MONTHS[m - 1] + " " + dd + ", " + y; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+function status(t) {
+  if (!t.start) return "planning";
+  if (t.end && t.end < today) return "past";
+  if (t.start <= today) return "now";
+  return "upcoming";
+}
+const LABEL = { now: "Now", upcoming: "Upcoming", planning: "Planning", past: "Past" };
+const ORDER = ["now", "upcoming", "planning"];
+
+function card(t) {
+  const st = status(t);
+  const dates = t.start ? fmt(t.start) + (t.end ? " – " + fmt(t.end) : "") : "Dates TBD";
+  return "<a class='card' href='map.html?trip=" + encodeURIComponent(t.id) + "'>" +
+    "<span class='flag'>" + t.flag + "</span><span>" +
+    "<div class='name'>" + esc(t.name) + "<span class='badge b-" + st + "'>" + LABEL[st] + "</span></div>" +
+    "<div class='cities'>" + (t.cities || []).map(esc).join(" · ") + "</div>" +
+    "<div class='dates'>" + dates + "</div></span></a>";
+}
+
+// current + upcoming (soonest first) and undated plans on top; past trips below, most recent first
+const trips = window.TRIPS || [];
+const active = trips.filter(t => status(t) !== "past").sort((a, b) =>
+  ORDER.indexOf(status(a)) - ORDER.indexOf(status(b)) || (a.start || "").localeCompare(b.start || ""));
+const past = trips.filter(t => status(t) === "past").sort((a, b) => b.start.localeCompare(a.start));
+
+const root = document.getElementById("trips");
+if (active.length) root.insertAdjacentHTML("beforeend", "<h2>Next up</h2><div class='grid'>" + active.map(card).join("") + "</div>");
+if (past.length)   root.insertAdjacentHTML("beforeend", "<div class='past'><h2>Past trips</h2><div class='grid'>" + past.map(card).join("") + "</div></div>");
+</script>
+</body>
+</html>
