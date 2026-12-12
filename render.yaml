@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: trip-maps
+    name: korea-places-map  # rename only together with the Render service (see README)
     runtime: static
     buildCommand: ""
     staticPublishPath: .

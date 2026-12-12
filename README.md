@@ -71,3 +71,5 @@ There are two ways:
 - **Blueprint:** New → Blueprint → connect the repo; `render.yaml` configures everything.
 
 The free tier is fine. Render redeploys automatically on every push to `main`.
+
+> `render.yaml` still names the service `korea-places-map`. If the service was created from the Blueprint, changing `name:` there can create a *second* service. Rename the service in the Render dashboard first, then update `name:` to match.
